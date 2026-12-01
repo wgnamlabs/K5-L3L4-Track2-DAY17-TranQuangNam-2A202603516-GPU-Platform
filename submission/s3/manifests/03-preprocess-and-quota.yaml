@@ -1,0 +1,68 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: logix-preprocess-worker
+  namespace: logix-sorting
+  labels:
+    app: logix-preprocess
+    tier: cpu-preprocess
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: logix-preprocess
+      tier: cpu-preprocess
+  template:
+    metadata:
+      labels:
+        app: logix-preprocess
+        tier: cpu-preprocess
+    spec:
+      containers:
+        - name: preprocess
+          image: ghcr.io/logix-vn/parcel-preprocess:v1.0.0
+          env:
+            - name: TARGET_GPU_SVC
+              value: "http://logix-classifier-gpu.logix-sorting.svc.cluster.local"
+            - name: WORKERS_PER_POD
+              value: "4"
+          resources:
+            requests:
+              cpu: "2"
+              memory: "1Gi"
+            limits:
+              cpu: "4"
+              memory: "2Gi"
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8081
+            periodSeconds: 5
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: logix-preprocess-hpa
+  namespace: logix-sorting
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: logix-preprocess-worker
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+---
+apiVersion: kueue.x-k8s.io/v1beta1
+kind: LocalQueue
+metadata:
+  name: logix-serving-queue
+  namespace: logix-sorting
+spec:
+  clusterQueue: logix-gpu-cluster-queue

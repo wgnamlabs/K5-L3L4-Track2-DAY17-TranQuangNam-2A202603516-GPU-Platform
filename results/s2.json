@@ -1,0 +1,130 @@
+{
+  "time": 1796135287.6321456,
+  "matrix": {
+    "n": 8,
+    "seconds": {
+      "w1/sequential": 1.4569034000014653,
+      "w1/threads": 1.3785146000009263,
+      "w1/processes": 0.4510089999967022,
+      "w1/async": 1.427548999999999,
+      "w2/sequential": 1.3031381000037072,
+      "w2/threads": 0.16292729999986477,
+      "w2/processes": 0.3714791999955196,
+      "w2/async": 1.3171378999977605,
+      "w3/sequential": 6.929346299992176,
+      "w3/threads": 0.8143992999976035,
+      "w3/processes": 1.0454521999927238,
+      "w3/async": 0.8267486999975517
+    },
+    "time": 1796134146.7962222,
+    "fingerprint": {
+      "python": "3.11.9",
+      "os": "Windows 10",
+      "machine": "AMD64",
+      "cpu_count": 24,
+      "node_hash": "8b99483221c4",
+      "time": 1796134146.8273804,
+      "nvidia_smi": {
+        "name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+        "driver": "592.15",
+        "memory": "8151 MiB",
+        "uuid_hash": "a1520c16aeac"
+      },
+      "torch": "2.11.0+cu128",
+      "torch_cuda": "12.8",
+      "torch_hip": null,
+      "cuda_available": true,
+      "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU",
+      "capability": [
+        12,
+        0
+      ],
+      "cudnn": 91900,
+      "mps_available": false
+    },
+    "predictions_sha": "f64f0ded841324a2",
+    "predictions_mtime": 1796134052.836587
+  },
+  "scale_w1_processes": {
+    "w": "w1",
+    "mode": "processes",
+    "seconds": {
+      "1": 1.6958958000031998,
+      "2": 0.9012452999886591,
+      "4": 0.5600083000026643,
+      "8": 0.40403069999592844
+    },
+    "time": 1796134154.0754592,
+    "fingerprint": {
+      "python": "3.11.9",
+      "os": "Windows 10",
+      "machine": "AMD64",
+      "cpu_count": 24,
+      "node_hash": "8b99483221c4",
+      "time": 1796134154.0904186,
+      "nvidia_smi": {
+        "name": "NVIDIA GeForce RTX 5060 Laptop GPU",
+        "driver": "592.15",
+        "memory": "8151 MiB",
+        "uuid_hash": "a1520c16aeac"
+      },
+      "torch": "2.11.0+cu128",
+      "torch_cuda": "12.8",
+      "torch_hip": null,
+      "cuda_available": true,
+      "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU",
+      "capability": [
+        12,
+        0
+      ],
+      "cudnn": 91900,
+      "mps_available": false
+    }
+  },
+  "shard": {
+    "n": 4,
+    "total": 6000,
+    "processed_once": 6000,
+    "duplicates": 0,
+    "missing": 0,
+    "per_worker": {
+      "0": 1495,
+      "1": 1526,
+      "2": 1502,
+      "3": 1477
+    },
+    "per_worker_s": {
+      "0": 0.7589217999920947,
+      "1": 0.7721572000009473,
+      "2": 0.7593875999882584,
+      "3": 0.7462966999883065
+    },
+    "wall_s": 1.3526245999964885,
+    "imbalance": 1.0173333333333334,
+    "time": 1796134157.4193964
+  },
+  "autoscale_cpu_sim": {
+    "seed": 1362,
+    "cold_s": 0.14682690000336152,
+    "p95_wait_s": 212,
+    "slo_violation_rate": 0.9670608108108109,
+    "worker_seconds": 298.0,
+    "late_task_seconds": 254226.0,
+    "cost": 51143.200000000004,
+    "scale_changes": 0,
+    "served": 2368,
+    "time": 1796135287.2757325
+  },
+  "autoscale_queue_sim": {
+    "seed": 1362,
+    "cold_s": 0.14682690000336152,
+    "p95_wait_s": 2,
+    "slo_violation_rate": 0.0046452702702702705,
+    "worker_seconds": 595.0,
+    "late_task_seconds": 11.0,
+    "cost": 597.2,
+    "scale_changes": 9,
+    "served": 2368,
+    "time": 1796135287.4636843
+  }
+}

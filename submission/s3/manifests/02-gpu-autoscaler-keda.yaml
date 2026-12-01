@@ -1,0 +1,37 @@
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: logix-classifier-gpu-scaler
+  namespace: logix-sorting
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: logix-classifier-gpu
+  pollingInterval: 5
+  cooldownPeriod: 30
+  minReplicaCount: 1
+  maxReplicaCount: 2
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleUp:
+          stabilizationWindowSeconds: 0
+          policies:
+            - type: Pods
+              value: 2
+              periodSeconds: 5
+        scaleDown:
+          stabilizationWindowSeconds: 60
+          policies:
+            - type: Pods
+              value: 1
+              periodSeconds: 30
+  triggers:
+    - type: redis-streams
+      metadata:
+        address: logix-redis.logix-sorting.svc.cluster.local:6379
+        stream: parcel:infer:queue
+        consumerGroup: gpu-workers
+        pendingEntriesCount: "64"
+        activationPendingEntriesCount: "8"

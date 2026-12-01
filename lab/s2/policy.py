@@ -50,15 +50,53 @@ def policy_cpu(obs: Obs, mem: dict) -> int:
 
 
 def policy_queue(obs: Obs, mem: dict) -> int:
-    """TODO (section 2, stage 6): scale on the work that is waiting, not on CPU.
+    """Queue- and cold-start-aware autoscaler for IO-bound workers."""
+    cur = obs.ready + obs.starting
+    cap = max(1e-6, obs.capacity)
+    dt = max(1.0, obs.t - mem.get("prev_t", obs.t - DECIDE_EVERY))
 
-    Things a good answer thinks about (no formula given on purpose):
-      * how much work one worker clears per decision interval
-      * workers that are still starting will help soon, but not now
-      * a burst that lasts less than one cold start
-      * scaling down too eagerly, then paying the cold start again
-    """
-    raise NotImplementedError("TODO: section 2, stage 6")
+    prev_waiting = mem.get("prev_waiting", 0)
+    if obs.waiting > 0 or prev_waiting > 0:
+        # When backlog exists, ready workers were saturated over dt.
+        implied_rate = obs.ready * cap + (obs.waiting - prev_waiting) / dt
+        inst_rate = max(float(obs.running), implied_rate)
+    else:
+        inst_rate = float(obs.running)
+
+    ema_rate = mem.get("ema_rate")
+    alpha = 0.45 if obs.waiting > 0 else 0.30
+    ema_rate = inst_rate if ema_rate is None else (alpha * inst_rate + (1.0 - alpha) * ema_rate)
+
+    # Proactive ramp + backlog drain: clear queued work within ~DECIDE_EVERY while covering smoothed rate.
+    drain_window = max(3.0, float(DECIDE_EVERY))
+    rate_target = max(inst_rate, ema_rate)
+    if obs.waiting > 0:
+        # Anticipate backlog growth while cold workers are starting, damped for very long cold starts.
+        horizon = min(0.5 * obs.cold_s, 10.0)
+        projected_wait = max(0.0, obs.waiting + (rate_target - obs.ready * cap) * horizon * 0.25)
+        work_rate = rate_target / 0.90 + projected_wait / drain_window
+    else:
+        work_rate = ema_rate / 0.85
+
+    desired = max(MIN_WORKERS, min(MAX_WORKERS, math.ceil(work_rate / cap)))
+
+    # Stabilization window against premature scale-down (avoid paying cold start again).
+    window = max(15.0, min(30.0, 0.75 * obs.cold_s + 10.0))
+    hist = mem.setdefault("recs", [])
+    hist.append((obs.t, desired))
+    hist = [(t, d) for t, d in hist if obs.t - t <= window]
+    mem["recs"] = hist
+
+    if desired < cur:
+        if obs.waiting > 0:
+            desired = cur
+        else:
+            desired = min(cur, max(d for _, d in hist))
+
+    mem["prev_t"] = obs.t
+    mem["prev_waiting"] = obs.waiting
+    mem["ema_rate"] = ema_rate
+    return max(MIN_WORKERS, min(MAX_WORKERS, int(desired)))
 
 
 POLICIES = {"cpu": policy_cpu, "queue": policy_queue}

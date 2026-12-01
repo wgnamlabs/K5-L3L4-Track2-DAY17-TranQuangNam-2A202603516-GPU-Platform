@@ -1,0 +1,77 @@
+app:
+  name: "LogiX-VN Parcel Vision Classifier"
+  one_line: "Phan loai anh kien hang theo thoi gian thuc cho 100 bang chuyen tai cac tram chia chon LogiX-VN"
+
+load:
+  peak_rps: 5000
+  peak_to_avg: 4.0
+  slo_p95_ms: 100
+  assumption_why: "1 tram bang chuyen don xu ly toi da ~50 kien/giay vao gio cao diem; o muc 100x (100 bang chuyen toan quoc khung 18h-22h sale thuong mai dien tu), luu luong dinh dat 5,000 anh/giay (trung binh ngoai gio 1,250 anh/giay, he so dinh/trung binh = 4.0). SLO p95 100 ms vi tay gat chia chon (diverter) phai nhan lenh phan loai truoc khi kien di qua cam bien tiep theo."
+
+tiers:
+  - name: "ingress-api-gateway"
+    kind: "Deployment"
+    bound: "io"
+    load_share: 1.0
+    per_replica_rps: 1000
+    target_util: 0.7
+    replicas_peak: 8
+    replicas_min: 2
+    latency_s: 0.015
+    in_flight: 75.0
+    cold_start_s: 2.0
+    scale_signal: "concurrency"
+    gpu: {type: none, per_replica: 0, sharing: none}
+
+  - name: "cpu-preprocess-worker"
+    kind: "Deployment"
+    bound: "cpu"
+    load_share: 1.0
+    per_replica_rps: 1000
+    target_util: 0.7
+    replicas_peak: 8
+    replicas_min: 2
+    latency_s: 0.012
+    in_flight: 60.0
+    cold_start_s: 3.0
+    scale_signal: "queue_depth"
+    gpu: {type: none, per_replica: 0, sharing: none}
+
+  - name: "gpu-parcel-classifier"
+    kind: "InferenceService"
+    bound: "gpu"
+    load_share: 1.0
+    per_replica_rps: 4000
+    target_util: 0.7
+    replicas_peak: 2
+    replicas_min: 1
+    latency_s: 0.016
+    in_flight: 80.0
+    cold_start_s: 20.0
+    scale_signal: "queue_depth"
+    gpu: {type: T4, per_replica: 1, sharing: dedicated}
+
+evidence:
+  from_s1:
+    X_gpu_img_s: 42741.070317873455
+    T_cold_s: 0.14682690000336152
+  from_s2:
+    queue_policy_p95_wait_s: 2
+    cpu_policy_p95_wait_s: 212
+
+cost:
+  gpu_hour_usd: 0.50
+  gpu_hours_per_day_min: 24.0
+  gpu_hours_per_day_peak: 28.0
+  usd_per_1k_requests: 0.000086
+
+failure_modes:
+  - what: "Camera tram gui anh JPEG loi/mo hoac mat ket noi mang lam tang ty le du doan do tin cay thap"
+    detect: "Metric softmax_confidence < 0.60 hoac decode_error_rate > 2% trong 1 phut tren Prometheus"
+    respond: "Tu dong dinh tuyen kien ve lan 'manual-recheck' va phat canh bao toi van hanh tram camera"
+  - what: "Tang dot bien 3x gio cao diem gay nghen hang doi Redis Stream trong luc pod GPU moi dang khoi dong (cold start ~20s)"
+    detect: "redis_stream_oldest_pending_age_s > 0.05s hoac queue_depth > 250 trong 10s"
+    respond: "KEDA scale up ngay lap tuc theo queue_depth (bo qua CPU metric), dong thoi giam batch_timeout tu 10ms xuong 5ms va ha nguong tu choi som khi tuoi viec > SLO"
+  - what: "GPU VRAM fragmentation / OOM hoac thermal throttling khi batch lon dot ngot do camera dong bo burst"
+    detect: "DCGM_FI_DEV_GPU_TEMP > 83C, xid_errors > 0 hoac infer_p95_ms > 80ms"
+    respond: "Gioi han INFER_BATCH_MAX=64, readinessProbe fail de ngung nhan traffic moi va K8s rolling replace pod sang node khoe"

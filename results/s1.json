@@ -1,0 +1,11 @@
+{
+  "source": "bench_batch_slice.json",
+  "gpu": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "valid": true,
+  "X_gpu_img_s": 42741.070317873455,
+  "batch": 256,
+  "p50_ms": 4.994900002202485,
+  "p95_ms": 6.090599999879487,
+  "T_cold_s": 0.14682690000336152,
+  "time": 1796135272.3822792
+}
